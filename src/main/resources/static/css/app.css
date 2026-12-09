@@ -1,0 +1,29 @@
+body {
+    background: #f4f6f8;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.auth-card {
+    max-width: 440px;
+    margin: 3rem auto;
+}
+
+.stat-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+}
+
+.table td, .table th {
+    vertical-align: middle;
+}
+
+.badge-state-ACTIVE, .badge-ATTENDED, .badge-CONFIRMED { background: #198754; }
+.badge-state-FROZEN { background: #0dcaf0; color: #000; }
+.badge-state-UPCOMING, .badge-WAITLISTED { background: #6f42c1; }
+.badge-state-PENDING { background: #ffc107; color: #000; }
+.badge-state-EXPIRED, .badge-CANCELLED { background: #6c757d; }
+.badge-NO_SHOW { background: #dc3545; }

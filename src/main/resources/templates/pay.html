@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Payment')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container">
+    <div class="card auth-card p-4">
+        <h1 class="h4 mb-1">Payment</h1>
+        <p class="text-muted">
+            <span th:text="${membership.planType}">MONTHLY</span> plan,
+            <span th:text="${membership.startDate}"></span> to <span th:text="${membership.expiryDate}"></span>
+        </p>
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <div th:if="${membership.paid}" class="alert alert-info">This membership is already paid.</div>
+        <form th:unless="${membership.paid}" th:action="@{/membership/pay/{id}(id=${membership.id})}" method="post" novalidate>
+            <div class="mb-3">
+                <label class="form-label" for="cardNumber">Card number</label>
+                <input class="form-control" id="cardNumber" name="cardNumber" placeholder="16 digits"
+                       autocomplete="off">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="cardExpiry">Expiry month</label>
+                <input class="form-control" type="month" id="cardExpiry" name="cardExpiry">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="amount">Amount (JOD)</label>
+                <input class="form-control" id="amount" name="amount" th:value="${membership.price}">
+                <div class="form-text" th:if="${membership.discountPercent > 0}"
+                     th:text="'Includes a ' + ${membership.discountPercent} + '% loyalty discount'"></div>
+            </div>
+            <button class="btn btn-primary w-100" type="submit">
+                Pay <span th:text="${membership.price}">30.00</span> JOD
+            </button>
+        </form>
+        <p class="small text-muted mt-3 mb-0">Demo only: no real payment is made. Use any 16-digit number.</p>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

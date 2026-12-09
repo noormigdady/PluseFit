@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Admin')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container pb-5">
+    <h1 class="h3 mb-3">Admin and front desk</h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-5">
+            <div class="card p-3 h-100">
+                <h2 class="h5">Schedule a class</h2>
+                <form th:action="@{/admin/classes}" method="post" novalidate>
+                    <div class="mb-2">
+                        <label class="form-label" for="name">Name</label>
+                        <input class="form-control" id="name" name="name">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="trainerId">Trainer</label>
+                        <select class="form-select" id="trainerId" name="trainerId">
+                            <option th:each="t : ${trainers}" th:value="${t.id}" th:text="${t.name}">Hana</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="startTime">Start</label>
+                        <input class="form-control" type="datetime-local" id="startTime" name="startTime">
+                        <div class="form-text">Classes run between 06:00 and 22:00</div>
+                    </div>
+                    <div class="row">
+                        <div class="col mb-2">
+                            <label class="form-label" for="capacity">Capacity</label>
+                            <input class="form-control" type="number" id="capacity" name="capacity" value="20">
+                            <div class="form-text">1–30</div>
+                        </div>
+                        <div class="col mb-2">
+                            <label class="form-label" for="duration">Minutes</label>
+                            <input class="form-control" type="number" id="duration" name="duration" value="60">
+                            <div class="form-text">30–120</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Schedule class</button>
+                </form>
+                <hr>
+                <form th:action="@{/admin/trainers}" method="post" class="input-group">
+                    <input class="form-control" name="name" placeholder="New trainer name">
+                    <button class="btn btn-outline-secondary" type="submit">Add trainer</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card p-3 mb-3">
+                <h2 class="h5">Front-desk check-in</h2>
+                <form th:action="@{/admin/checkin}" method="post" class="row g-2">
+                    <div class="col-md-5">
+                        <input class="form-control" name="email" placeholder="Member email">
+                    </div>
+                    <div class="col-md-5">
+                        <select class="form-select" name="classId">
+                            <option th:each="c : ${upcoming}" th:value="${c.id}"
+                                    th:text="${c.name} + ' – ' + ${#temporals.format(c.startTime, 'EEE HH:mm')}">Spin</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-success w-100" type="submit">Check in</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card p-3 mb-3">
+                <h2 class="h5">No-shows</h2>
+                <p class="small text-muted">
+                    Marks confirmed bookings as no-show once check-in has closed. Members with 3 no-shows
+                    in 30 days are blocked from booking for 14 days.
+                </p>
+                <form th:action="@{/admin/no-shows}" method="post">
+                    <button class="btn btn-outline-danger" type="submit">Process no-shows</button>
+                </form>
+            </div>
+            <div class="card p-3">
+                <h2 class="h5">Members</h2>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Name</th><th>Email</th><th>Since</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="m : ${members}">
+                        <td th:text="${m.fullName}"></td>
+                        <td th:text="${m.email}"></td>
+                        <td th:text="${m.memberSince}"></td>
+                        <td>
+                            <span class="badge bg-danger" th:if="${m.locked}">Locked</span>
+                            <span class="badge bg-warning text-dark"
+                                  th:if="${m.blockedUntil != null and today.isBefore(m.blockedUntil)}"
+                                  th:text="'Blocked until ' + ${m.blockedUntil}">Blocked</span>
+                            <span class="badge bg-secondary" th:if="${m.admin}">Admin</span>
+                        </td>
+                        <td class="text-end">
+                            <form th:if="${m.locked}" th:action="@{/admin/members/{id}/unlock(id=${m.id})}" method="post">
+                                <button class="btn btn-sm btn-outline-primary" type="submit">Unlock</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3">
+        <h2 class="h5">All classes</h2>
+        <table class="table table-sm mb-0">
+            <thead><tr><th>Class</th><th>Trainer</th><th>Start</th><th>Length</th><th>Booked</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${classes}">
+                <td th:text="${c.name}"></td>
+                <td th:text="${c.trainer.name}"></td>
+                <td th:text="${#temporals.format(c.startTime, 'dd MMM yyyy HH:mm')}"></td>
+                <td th:text="${c.durationMinutes} + ' min'"></td>
+                <td th:text="${booked.get(c.id)} + ' / ' + ${c.capacity}"></td>
+                <td th:text="${c.status}"></td>
+                <td class="text-end">
+                    <form th:if="${c.status.name() == 'SCHEDULED' and c.startTime.isAfter(now)}"
+                          th:action="@{/admin/classes/{id}/cancel(id=${c.id})}" method="post">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

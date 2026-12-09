@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Personal training')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container pb-5">
+    <h1 class="h3 mb-1">Personal training</h1>
+    <p class="text-muted">
+        <span th:text="${sessionPrice}">15.00</span> JOD per session, 1–20 sessions per package.
+        Packages of 10 or more sessions get 10% off.
+    </p>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="row g-3">
+        <div class="col-md-5">
+            <div class="card p-3">
+                <h2 class="h5">Get a price</h2>
+                <form th:action="@{/training}" method="get" class="mb-3" novalidate>
+                    <div class="input-group">
+                        <input class="form-control" type="number" name="sessions" th:value="${sessions}" placeholder="Sessions">
+                        <button class="btn btn-outline-secondary" type="submit">Calculate</button>
+                    </div>
+                </form>
+                <div th:if="${quote}" class="alert alert-info">
+                    <span th:text="${sessions}">10</span> sessions cost <strong th:text="${quote} + ' JOD'">135 JOD</strong>
+                </div>
+                <form th:action="@{/training}" method="post" novalidate>
+                    <input type="hidden" name="sessions" th:value="${sessions}">
+                    <button class="btn btn-primary w-100" type="submit" th:disabled="${quote == null}">Buy package</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card p-3">
+                <h2 class="h5">My packages</h2>
+                <p class="text-muted mb-0" th:if="${#lists.isEmpty(packages)}">No packages yet.</p>
+                <table class="table table-sm mb-0" th:unless="${#lists.isEmpty(packages)}">
+                    <thead><tr><th>Bought</th><th>Sessions</th><th>Total</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${packages}">
+                        <td th:text="${#temporals.format(p.purchasedAt, 'dd MMM yyyy')}"></td>
+                        <td th:text="${p.sessions}"></td>
+                        <td th:text="${p.totalPrice} + ' JOD'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

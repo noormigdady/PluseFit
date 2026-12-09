@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container pb-5">
+    <h1 class="h3 mb-3">Welcome, <span th:text="${member.fullName}">Member</span></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="alert alert-warning" th:if="${blocked}">
+        Booking is blocked until <strong th:text="${member.blockedUntil}"></strong> because of 3 no-shows in 30 days.
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">Membership</div>
+                <th:block th:if="${current}">
+                    <div class="stat-value" th:text="${current.planType}">MONTHLY</div>
+                    <div>
+                        <span class="badge" th:classappend="'badge-state-' + ${currentState}"
+                              th:text="${currentState}">ACTIVE</span>
+                        until <strong th:text="${#temporals.format(current.expiryDate, 'dd MMM yyyy')}"></strong>
+                    </div>
+                    <div class="small text-muted" th:if="${currentState.name() == 'FROZEN'}">
+                        Frozen until <span th:text="${current.frozenUntil}"></span>
+                    </div>
+                </th:block>
+                <th:block th:unless="${current}">
+                    <div class="stat-value">None</div>
+                    <div th:if="${latest}" class="small">
+                        Last membership expired on <span th:text="${latest.expiryDate}"></span>.
+                    </div>
+                    <a class="btn btn-sm btn-primary mt-2" th:href="@{/membership}">Buy or renew</a>
+                </th:block>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">Member since</div>
+                <div class="stat-value" th:text="${#temporals.format(member.memberSince, 'MMM yyyy')}">Jan 2025</div>
+                <div class="small text-muted">Loyalty discount applies on renewals after 12 months</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">Guest passes this month</div>
+                <div class="stat-value"><span th:text="${guestPassesUsed}">0</span> / <span th:text="${guestPassLimit}">2</span></div>
+                <a class="small" th:href="@{/guests}">Bring a guest</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 mb-0">My bookings</h2>
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/classes}">Book a class</a>
+                </div>
+                <p class="text-muted" th:if="${#lists.isEmpty(bookings)}">No bookings yet.</p>
+                <table class="table table-sm" th:unless="${#lists.isEmpty(bookings)}">
+                    <thead>
+                    <tr><th>Class</th><th>Starts</th><th>Status</th><th>Fee</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${bookings}">
+                        <td th:text="${b.gymClass.name}">Spin</td>
+                        <td th:text="${#temporals.format(b.gymClass.startTime, 'EEE dd MMM, HH:mm')}">Mon</td>
+                        <td><span class="badge" th:classappend="'badge-' + ${b.status}" th:text="${b.status}">CONFIRMED</span></td>
+                        <td th:text="${b.fee != null and b.fee.signum() > 0} ? ${b.fee} + ' JOD' : '-'">-</td>
+                        <td class="text-end">
+                            <form class="d-inline" th:if="${b.status.name() == 'CONFIRMED'}"
+                                  th:action="@{/classes/{id}/checkin(id=${b.gymClass.id})}" method="post">
+                                <button class="btn btn-sm btn-success" type="submit">Check in</button>
+                            </form>
+                            <form class="d-inline"
+                                  th:if="${b.status.name() == 'CONFIRMED' or b.status.name() == 'WAITLISTED'}"
+                                  th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="small text-muted mb-0">
+                    Cancelling more than 24 h before class is free; 2–24 h costs 2 JOD; under 2 h costs 5 JOD.
+                    Check-in opens 30 minutes before class and closes 10 minutes after it starts.
+                </p>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card p-3 mb-3">
+                <h2 class="h5">Notifications</h2>
+                <p class="text-muted mb-0" th:if="${#lists.isEmpty(notifications)}">Nothing new.</p>
+                <ul class="list-unstyled mb-0">
+                    <li class="border-bottom py-2" th:each="n : ${notifications}">
+                        <div th:text="${n.message}">Message</div>
+                        <div class="small text-muted" th:text="${#temporals.format(n.createdAt, 'dd MMM HH:mm')}"></div>
+                    </li>
+                </ul>
+            </div>
+            <div class="card p-3">
+                <h2 class="h5">Personal training</h2>
+                <p class="text-muted mb-1" th:if="${#lists.isEmpty(ptPackages)}">No packages yet.</p>
+                <ul class="mb-2">
+                    <li th:each="p : ${ptPackages}">
+                        <span th:text="${p.sessions}">10</span> sessions,
+                        <span th:text="${p.totalPrice}">135</span> JOD
+                    </li>
+                </ul>
+                <a class="small" th:href="@{/training}">Buy a package</a>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

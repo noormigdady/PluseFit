@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Classes')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container pb-5">
+    <h1 class="h3 mb-1">Class timetable</h1>
+    <p class="text-muted">Book from 7 days up to 1 hour before class. You can hold up to 5 bookings.</p>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="card p-3">
+        <p class="text-muted mb-0" th:if="${#lists.isEmpty(rows)}">No classes scheduled.</p>
+        <table class="table mb-0" th:unless="${#lists.isEmpty(rows)}">
+            <thead>
+            <tr><th>Class</th><th>Trainer</th><th>Starts</th><th>Length</th><th>Spots</th><th>Waitlist</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${rows}" th:with="c=${row.gymClass()}">
+                <td class="fw-semibold" th:text="${c.name}">Spin</td>
+                <td th:text="${c.trainer.name}">Hana</td>
+                <td th:text="${#temporals.format(c.startTime, 'EEE dd MMM, HH:mm')}">Mon 10:00</td>
+                <td th:text="${c.durationMinutes} + ' min'">45 min</td>
+                <td>
+                    <span th:text="${row.booked()} + ' / ' + ${c.capacity}">0 / 20</span>
+                    <span class="badge bg-danger" th:if="${row.full()}">Full</span>
+                </td>
+                <td th:text="${row.waitlist()}">0</td>
+                <td class="text-end">
+                    <span th:if="${row.myStatus() != null}" class="badge"
+                          th:classappend="'badge-' + ${row.myStatus()}" th:text="${row.myStatus()}">CONFIRMED</span>
+                    <th:block th:if="${row.myStatus() == null and c.startTime.isAfter(now)}">
+                        <form class="d-inline" th:unless="${row.full()}"
+                              th:action="@{/classes/{id}/book(id=${c.id})}" method="post">
+                            <button class="btn btn-sm btn-primary" type="submit">Book</button>
+                        </form>
+                        <form class="d-inline" th:if="${row.full()}"
+                              th:action="@{/classes/{id}/waitlist(id=${c.id})}" method="post">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Join waitlist</button>
+                        </form>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
