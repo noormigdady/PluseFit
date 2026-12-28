@@ -2,39 +2,57 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Payment')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
-<main class="container">
-    <div class="card auth-card p-4">
-        <h1 class="h4 mb-1">Payment</h1>
-        <p class="text-muted">
-            <span th:text="${membership.planType}">MONTHLY</span> plan,
-            <span th:text="${membership.startDate}"></span> to <span th:text="${membership.expiryDate}"></span>
-        </p>
+<div class="app">
+    <nav th:replace="~{fragments/layout :: nav('membership')}"></nav>
+
+    <main class="content">
+        <header class="page-head">
+            <div>
+                <h1 class="display">Payment</h1>
+                <p class="muted">
+                    <span th:text="${membership.planType}">MONTHLY</span> plan,
+                    <span th:text="${membership.startDate}"></span> to <span th:text="${membership.expiryDate}"></span>
+                </p>
+            </div>
+        </header>
+
         <div th:replace="~{fragments/layout :: flash}"></div>
-        <div th:if="${membership.paid}" class="alert alert-info">This membership is already paid.</div>
-        <form th:unless="${membership.paid}" th:action="@{/membership/pay/{id}(id=${membership.id})}" method="post" novalidate>
-            <div class="mb-3">
-                <label class="form-label" for="cardNumber">Card number</label>
-                <input class="form-control" id="cardNumber" name="cardNumber" placeholder="16 digits"
-                       autocomplete="off">
+
+        <section class="row top">
+            <div class="card" style="flex: 3 1 360px; max-width: 520px">
+                <div th:if="${membership.paid}" class="alert alert-info">This membership is already paid.</div>
+                <form th:unless="${membership.paid}" th:action="@{/membership/pay/{id}(id=${membership.id})}"
+                      method="post" class="form-stack" novalidate>
+                    <div class="field">
+                        <label for="cardNumber">Card number</label>
+                        <input class="input" id="cardNumber" name="cardNumber" placeholder="16 digits" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="cardExpiry">Expiry month</label>
+                        <input class="input" type="month" id="cardExpiry" name="cardExpiry">
+                    </div>
+                    <div class="field">
+                        <label for="amount">Amount (JOD)</label>
+                        <input class="input" id="amount" name="amount" th:value="${membership.price}">
+                        <span class="hint" th:if="${membership.discountPercent > 0}"
+                              th:text="'Includes a ' + ${membership.discountPercent} + '% loyalty discount'"></span>
+                    </div>
+                    <button class="btn btn-black btn-block" type="submit">
+                        Pay <span th:text="${membership.price}">30.00</span> JOD
+                    </button>
+                </form>
+                <p class="small muted">Demo only: no real payment is made. Use any 16-digit number.</p>
             </div>
-            <div class="mb-3">
-                <label class="form-label" for="cardExpiry">Expiry month</label>
-                <input class="form-control" type="month" id="cardExpiry" name="cardExpiry">
+
+            <div class="card card-lime" style="flex: 2 1 260px">
+                <span class="eyebrow">Order summary</span>
+                <span class="big-number" th:text="${membership.planType}">MONTHLY</span>
+                <span>Starts <strong th:text="${membership.startDate}"></strong></span>
+                <span>Expires <strong th:text="${membership.expiryDate}"></strong></span>
+                <span class="big-number" style="margin-top: 8px"><span th:text="${membership.price}">30.00</span> JOD</span>
             </div>
-            <div class="mb-3">
-                <label class="form-label" for="amount">Amount (JOD)</label>
-                <input class="form-control" id="amount" name="amount" th:value="${membership.price}">
-                <div class="form-text" th:if="${membership.discountPercent > 0}"
-                     th:text="'Includes a ' + ${membership.discountPercent} + '% loyalty discount'"></div>
-            </div>
-            <button class="btn btn-primary w-100" type="submit">
-                Pay <span th:text="${membership.price}">30.00</span> JOD
-            </button>
-        </form>
-        <p class="small text-muted mt-3 mb-0">Demo only: no real payment is made. Use any 16-digit number.</p>
-    </div>
-</main>
-<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+        </section>
+    </main>
+</div>
 </body>
 </html>

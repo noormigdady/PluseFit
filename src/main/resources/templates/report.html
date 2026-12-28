@@ -2,56 +2,80 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Attendance report')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
-<main class="container pb-5">
-    <h1 class="h3 mb-1">Attendance report</h1>
-    <p class="text-muted">Attendance rate = check-ins ÷ confirmed bookings. Ranges can be 1 to 31 days.</p>
-    <div th:replace="~{fragments/layout :: flash}"></div>
+<div class="app">
+    <nav th:replace="~{fragments/layout :: nav('report')}"></nav>
 
-    <div class="card p-3 mb-3">
-        <form th:action="@{/admin/report}" method="get" class="row g-2 align-items-end" novalidate>
-            <div class="col-md-4">
-                <label class="form-label" for="start">From</label>
-                <input class="form-control" type="date" id="start" name="start" th:value="${start}">
+    <main class="content">
+        <header class="page-head">
+            <div>
+                <h1 class="display">Attendance report</h1>
+                <p class="muted">Attendance rate = check-ins ÷ confirmed bookings. Ranges can be 1 to 31 days.</p>
             </div>
-            <div class="col-md-4">
-                <label class="form-label" for="end">To</label>
-                <input class="form-control" type="date" id="end" name="end" th:value="${end}">
-            </div>
-            <div class="col-md-4">
-                <button class="btn btn-primary w-100" type="submit">Generate</button>
-            </div>
-        </form>
-    </div>
+        </header>
 
-    <div class="card p-3" th:if="${report}">
-        <h2 class="h5">
-            <span th:text="${report.start()}"></span> to <span th:text="${report.end()}"></span>:
-            <span th:if="${report.overallRate() != null}" th:text="${report.overallRate()} + '%'">80%</span>
-            <span th:if="${report.overallRate() == null}" class="text-muted">No data</span>
-        </h2>
-        <table class="table table-sm mb-0" th:unless="${#lists.isEmpty(report.rows())}">
-            <thead><tr><th>Class</th><th>Date</th><th>Confirmed bookings</th><th>Check-ins</th><th>Rate</th></tr></thead>
-            <tbody>
-            <tr th:each="r : ${report.rows()}">
-                <td th:text="${r.className()}"></td>
-                <td th:text="${#temporals.format(r.startTime(), 'dd MMM HH:mm')}"></td>
-                <td th:text="${r.booked()}"></td>
-                <td th:text="${r.attended()}"></td>
-                <td th:text="${r.rate() != null} ? ${r.rate()} + '%' : 'No data'"></td>
-            </tr>
-            </tbody>
-            <tfoot>
-            <tr class="fw-semibold">
-                <td colspan="2">Total</td>
-                <td th:text="${report.totalBooked()}"></td>
-                <td th:text="${report.totalAttended()}"></td>
-                <td th:text="${report.overallRate() != null} ? ${report.overallRate()} + '%' : 'No data'"></td>
-            </tr>
-            </tfoot>
-        </table>
-    </div>
-</main>
-<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+        <div th:replace="~{fragments/layout :: flash}"></div>
+
+        <section class="card card-dark">
+            <form th:action="@{/admin/report}" method="get" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end" novalidate>
+                <div class="field">
+                    <label for="start">From</label>
+                    <input class="input" type="date" id="start" name="start" th:value="${start}">
+                </div>
+                <div class="field">
+                    <label for="end">To</label>
+                    <input class="input" type="date" id="end" name="end" th:value="${end}">
+                </div>
+                <button class="btn btn-lime" type="submit">Generate</button>
+            </form>
+        </section>
+
+        <th:block th:if="${report}">
+            <section class="row">
+                <div class="card card-lime" style="flex: 1 1 220px">
+                    <span class="eyebrow">Attendance rate</span>
+                    <span class="big-number" th:if="${report.overallRate() != null}" th:text="${report.overallRate()} + '%'">80%</span>
+                    <span class="big-number" th:if="${report.overallRate() == null}">No data</span>
+                    <span class="small"><span th:text="${report.start()}"></span> to <span th:text="${report.end()}"></span></span>
+                </div>
+                <div class="card card-black" style="flex: 1 1 220px">
+                    <span class="eyebrow">Confirmed bookings</span>
+                    <span class="big-number" th:text="${report.totalBooked()}">40</span>
+                </div>
+                <div class="card card-black" style="flex: 1 1 220px">
+                    <span class="eyebrow">Check-ins</span>
+                    <span class="big-number" th:text="${report.totalAttended()}">32</span>
+                </div>
+            </section>
+
+            <section class="card card-flush" th:unless="${#lists.isEmpty(report.rows())}">
+                <div class="card-head"><h2 class="display">By class</h2></div>
+                <div class="table-wrap">
+                    <table class="t">
+                        <thead>
+                        <tr><th scope="col">Class</th><th scope="col">Date</th><th scope="col" class="num">Confirmed bookings</th><th scope="col" class="num">Check-ins</th><th scope="col" class="num">Rate</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r : ${report.rows()}">
+                            <th scope="row" th:text="${r.className()}"></th>
+                            <td th:text="${#temporals.format(r.startTime(), 'dd MMM HH:mm')}"></td>
+                            <td class="num" th:text="${r.booked()}"></td>
+                            <td class="num" th:text="${r.attended()}"></td>
+                            <td class="num" th:text="${r.rate() != null} ? ${r.rate()} + '%' : 'No data'"></td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr>
+                            <td colspan="2">Total</td>
+                            <td class="num" th:text="${report.totalBooked()}"></td>
+                            <td class="num" th:text="${report.totalAttended()}"></td>
+                            <td class="num" th:text="${report.overallRate() != null} ? ${report.overallRate()} + '%' : 'No data'"></td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </th:block>
+    </main>
+</div>
 </body>
 </html>

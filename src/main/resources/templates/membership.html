@@ -2,102 +2,117 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Membership')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
-<main class="container pb-5">
-    <h1 class="h3 mb-3">Membership</h1>
-    <div th:replace="~{fragments/layout :: flash}"></div>
+<div class="app">
+    <nav th:replace="~{fragments/layout :: nav('membership')}"></nav>
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card p-3 h-100">
-                <h2 class="h5">Buy a plan</h2>
-                <form th:action="@{/membership/buy}" method="post" novalidate>
-                    <div class="mb-2">
-                        <label class="form-label" for="plan">Plan</label>
-                        <select class="form-select" id="plan" name="plan">
+    <main class="content">
+        <header class="page-head">
+            <div>
+                <h1 class="display">Membership</h1>
+                <p class="muted">Buy a plan, renew it with your loyalty discount, or freeze it while you're away.</p>
+            </div>
+        </header>
+
+        <div th:replace="~{fragments/layout :: flash}"></div>
+
+        <section class="cards-3">
+            <div class="card card-lime">
+                <h2 class="display">Buy a plan</h2>
+                <form th:action="@{/membership/buy}" method="post" class="form-stack" novalidate>
+                    <div class="field">
+                        <label for="plan">Plan</label>
+                        <select class="select" id="plan" name="plan">
                             <option th:each="p : ${plans}" th:value="${p}"
                                     th:text="${p} + ' – ' + ${p.price} + ' JOD (' + ${p.months} + ' month' + (${p.months} > 1 ? 's' : '') + ')'">
                                 MONTHLY
                             </option>
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label" for="startDate">Start date</label>
-                        <input class="form-control" type="date" id="startDate" name="startDate" th:value="${today}">
-                        <div class="form-text">Today up to 30 days ahead</div>
+                    <div class="field">
+                        <label for="startDate">Start date</label>
+                        <input class="input" type="date" id="startDate" name="startDate" th:value="${today}">
+                        <span class="hint" style="color: #000">Today up to 30 days ahead</span>
                     </div>
-                    <button class="btn btn-primary w-100" type="submit">Continue to payment</button>
+                    <button class="btn btn-black btn-block" type="submit">Continue to payment</button>
                 </form>
             </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card p-3 h-100">
-                <h2 class="h5">Renew</h2>
-                <p class="small text-muted">
+
+            <div class="card card-dark">
+                <h2 class="display">Renew</h2>
+                <p class="small muted">
                     Renewal opens 30 days before expiry and stays open until 60 days after.
                     Members of 12+ months get 5% off; 24+ months get 10% off.
                 </p>
                 <p class="small" th:if="${latest}">
                     Current expiry: <strong th:text="${latest.expiryDate}"></strong>
                 </p>
-                <form th:action="@{/membership/renew}" method="post">
-                    <div class="mb-2">
-                        <label class="form-label" for="renewPlan">Plan</label>
-                        <select class="form-select" id="renewPlan" name="plan">
+                <form th:action="@{/membership/renew}" method="post" class="form-stack" style="margin-top: auto">
+                    <div class="field">
+                        <label for="renewPlan">Plan</label>
+                        <select class="select" id="renewPlan" name="plan">
                             <option th:each="p : ${plans}" th:value="${p}" th:text="${p} + ' – ' + ${p.price} + ' JOD'">MONTHLY</option>
                         </select>
                     </div>
-                    <button class="btn btn-outline-primary w-100" type="submit">Renew</button>
+                    <button class="btn btn-lime btn-block" type="submit">Renew</button>
                 </form>
             </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card p-3 h-100">
-                <h2 class="h5">Freeze</h2>
-                <p class="small text-muted">
+
+            <div class="card">
+                <h2 class="display">Freeze</h2>
+                <p class="small muted">
                     Freeze for 7–90 days, at most <span th:text="${maxFreezes}">2</span> times a year.
                     Your expiry date moves back by the same number of days.
                 </p>
                 <p class="small">Freezes used in the last 12 months: <strong th:text="${freezesUsed}">0</strong></p>
-                <form th:action="@{/membership/freeze}" method="post" novalidate>
-                    <div class="mb-2">
-                        <label class="form-label" for="days">Days</label>
-                        <input class="form-control" type="number" id="days" name="days" value="14">
+                <form th:action="@{/membership/freeze}" method="post" class="form-stack" style="margin-top: auto" novalidate>
+                    <div class="field">
+                        <label for="days">Days</label>
+                        <input class="input" type="number" id="days" name="days" value="14">
                     </div>
-                    <button class="btn btn-outline-secondary w-100" type="submit">Freeze membership</button>
+                    <button class="btn btn-outline btn-block" type="submit">Freeze membership</button>
                 </form>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <div class="card p-3">
-        <h2 class="h5">History</h2>
-        <p class="text-muted mb-0" th:if="${#lists.isEmpty(history)}">No memberships yet.</p>
-        <table class="table table-sm mb-0" th:unless="${#lists.isEmpty(history)}">
-            <thead><tr><th>Plan</th><th>Start</th><th>Expiry</th><th>Price</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-            <tr th:each="m : ${history}" th:with="state=${m.stateOn(today)}">
-                <td>
-                    <span th:text="${m.planType}">MONTHLY</span>
-                    <span class="badge bg-light text-dark" th:if="${m.renewal}">renewal</span>
-                </td>
-                <td th:text="${m.startDate}"></td>
-                <td th:text="${m.expiryDate}"></td>
-                <td>
-                    <span th:text="${m.price} + ' JOD'"></span>
-                    <span class="small text-success" th:if="${m.discountPercent > 0}"
-                          th:text="'(-' + ${m.discountPercent} + '%)'"></span>
-                </td>
-                <td><span class="badge" th:classappend="'badge-state-' + ${state}" th:text="${state}">ACTIVE</span></td>
-                <td class="text-end">
-                    <a class="btn btn-sm btn-warning" th:if="${!m.paid}"
-                       th:href="@{/membership/pay/{id}(id=${m.id})}">Pay now</a>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-</main>
-<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+        <section class="card card-flush">
+            <div class="card-head"><h2 class="display">History</h2></div>
+            <p class="empty" th:if="${#lists.isEmpty(history)}">No memberships yet.</p>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(history)}">
+                <table class="t">
+                    <thead>
+                    <tr>
+                        <th scope="col">Plan</th>
+                        <th scope="col">Start</th>
+                        <th scope="col">Expiry</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num"><span class="small">Action</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="m : ${history}" th:with="state=${m.stateOn(today)}">
+                        <th scope="row">
+                            <span th:text="${m.planType}">MONTHLY</span>
+                            <span class="badge" th:if="${m.renewal}">renewal</span>
+                        </th>
+                        <td th:text="${m.startDate}"></td>
+                        <td th:text="${m.expiryDate}"></td>
+                        <td>
+                            <span th:text="${m.price} + ' JOD'"></span>
+                            <span class="small" th:if="${m.discountPercent > 0}"
+                                  th:text="'(-' + ${m.discountPercent} + '%)'"></span>
+                        </td>
+                        <td><span class="badge" th:classappend="'badge-state-' + ${state}" th:text="${state}">ACTIVE</span></td>
+                        <td class="num">
+                            <a class="btn btn-lime btn-sm" th:if="${!m.paid}"
+                               th:href="@{/membership/pay/{id}(id=${m.id})}">Pay now</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
 </body>
 </html>
