@@ -122,6 +122,13 @@ public class BookingService {
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new BusinessException("This booking can no longer be cancelled");
         }
+        if (isClassCancelled(booking)) {
+            // The gym cancelled the class: no fee, and nobody to promote.
+            booking.setStatus(BookingStatus.CANCELLED);
+            booking.setFee(CancellationPolicy.FREE);
+            bookingRepository.save(booking);
+            return CancellationPolicy.FREE;
+        }
         long minutes = ChronoUnit.MINUTES.between(LocalDateTime.now(clock), booking.getGymClass().getStartTime());
         BigDecimal fee = cancellationPolicy.fee(minutes);
         booking.setStatus(BookingStatus.CANCELLED);
@@ -149,13 +156,17 @@ public class BookingService {
 
     /**
      * Marks confirmed bookings as NO_SHOW once the check-in window has closed,
-     * then blocks members who reach the no-show limit. Returns how many bookings were marked.
+     * then blocks members who reach the no-show limit. Bookings of cancelled classes are skipped.
+     * Returns how many bookings were marked.
      */
     public int processNoShows() {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate today = now.toLocalDate();
         List<Booking> missed = bookingRepository.findByStatusAndGymClass_StartTimeBefore(
-                BookingStatus.CONFIRMED, now.minusMinutes(CheckInPolicy.CLOSES_MINUTES_AFTER));
+                        BookingStatus.CONFIRMED, now.minusMinutes(CheckInPolicy.CLOSES_MINUTES_AFTER))
+                .stream()
+                .filter(booking -> !isClassCancelled(booking))
+                .toList();
         Set<Member> affected = new LinkedHashSet<>();
         for (Booking booking : missed) {
             booking.setStatus(BookingStatus.NO_SHOW);
@@ -193,6 +204,9 @@ public class BookingService {
         if (booking.getStatus() == BookingStatus.ATTENDED) {
             throw new BusinessException("Already checked in");
         }
+        if (isClassCancelled(booking)) {
+            throw new BusinessException("This class is no longer available");
+        }
         LocalDateTime now = LocalDateTime.now(clock);
         checkInPolicy.validate(ChronoUnit.MINUTES.between(booking.getGymClass().getStartTime(), now));
         booking.setStatus(BookingStatus.ATTENDED);
@@ -226,6 +240,10 @@ public class BookingService {
     }
 
     // ---------- helpers ----------
+
+    private boolean isClassCancelled(Booking booking) {
+        return booking.getGymClass().getStatus() == ClassStatus.CANCELLED;
+    }
 
     private GymClass findOpenClass(Long classId) {
         GymClass gymClass = gymClassRepository.findById(classId)
