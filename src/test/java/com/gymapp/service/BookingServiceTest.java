@@ -84,8 +84,7 @@ class BookingServiceTest {
                 .thenReturn(java.util.Optional.of(gymClass));
 
         when(gymClass.getStartTime())
-                .thenReturn(java.time.LocalDateTime.now(clock).plusHours(2));
-
+                .thenReturn(java.time.LocalDateTime.now(clock).plusMinutes(59));
         when(gymClass.getStatus())
                 .thenReturn(ClassStatus.SCHEDULED);
 
@@ -104,8 +103,7 @@ class BookingServiceTest {
                 .thenReturn(java.util.Optional.empty());
 
         doThrow(new BusinessException("Too late to book"))
-                .when(bookingRules).checkWindow(anyLong());
-
+                .when(bookingRules).checkWindow(59L);
         assertThrows(
                 BusinessException.class,
                 () -> service.book(1L, 1L)

@@ -77,7 +77,20 @@ class BookingRulesTest {
         assertFalse(rules.hasSpace(5, 5));
     }
     // Requirement 15: Waitlist
+    @Test
+    void classHasNoSpaceWhenOverCapacity() {
+        assertFalse(rules.hasSpace(11, 10));
+    }
 
+    @Test
+    void classHasSpaceJustBelowCapacity() {
+        assertTrue(rules.hasSpace(9, 10));
+    }
+
+    @Test
+    void classHasNoSpaceAtExactCapacity() {
+        assertFalse(rules.hasSpace(10, 10));
+    }
     @Test
     void firstMemberGetsPositionOne() {
         assertEquals(1, rules.waitlistPosition(0));
