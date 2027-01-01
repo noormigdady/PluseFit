@@ -143,5 +143,3 @@ git branch -M main
 git remote add origin https://github.com/<your-team>/gym-booking-system.git
 git push -u origin main
 ```
-
-Then add your teammates under **Settings → Collaborators** on GitHub.
