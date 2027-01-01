@@ -9,12 +9,17 @@ import com.gymapp.rules.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -37,8 +42,7 @@ class BookingServiceTest {
     @Mock
     private NotificationService notificationService;
 
-    @Mock
-    private BookingRules bookingRules;
+    private final BookingRules bookingRules = new BookingRules();
 
     @Mock
     private CancellationPolicy cancellationPolicy;
@@ -102,12 +106,12 @@ class BookingServiceTest {
                         eq(1L), eq(1L), anySet()))
                 .thenReturn(java.util.Optional.empty());
 
-        doThrow(new BusinessException("Too late to book"))
-                .when(bookingRules).checkWindow(59L);
-        assertThrows(
+        BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> service.book(1L, 1L)
         );
+
+        assertEquals("Bookings close 1 hour before class", exception.getMessage());
 
         verify(bookingRepository, never())
                 .save(any(Booking.class));
@@ -169,6 +173,9 @@ class BookingServiceTest {
         when(gymClass.getStatus())
                 .thenReturn(ClassStatus.SCHEDULED);
 
+        when(gymClass.getStartTime())
+                .thenReturn(LocalDateTime.now(clock).plusMinutes(1));
+
         when(gymClass.getCapacity()).thenReturn(10);
 
         when(memberRepository.findById(1L))
@@ -196,9 +203,6 @@ class BookingServiceTest {
 
         when(bookingRepository.save(any(Booking.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-
-        when(bookingRules.waitlistPosition(0L))
-                .thenReturn(1);
 
         int position = service.joinWaitlist(1L, 1L);
 
@@ -261,10 +265,12 @@ class BookingServiceTest {
         when(membershipService.isActive(1L))
                 .thenReturn(false);
 
-        assertThrows(
+        BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> service.book(1L, 1L)
         );
+
+        assertEquals("Active membership required", exception.getMessage());
 
         verify(bookingRepository, never())
                 .save(any(Booking.class));
@@ -300,10 +306,12 @@ class BookingServiceTest {
                         eq(1L), eq(1L), anySet()))
                 .thenReturn(java.util.Optional.of(existingBooking));
 
-        assertThrows(
+        BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> service.book(1L, 1L)
         );
+
+        assertEquals("You already booked this class", exception.getMessage());
 
         verify(bookingRepository, never())
                 .save(any(Booking.class));
@@ -348,13 +356,12 @@ class BookingServiceTest {
                         any()))
                 .thenReturn(5L);
 
-        doThrow(new BusinessException("Booking limit reached"))
-                .when(bookingRules).checkMemberLimit(5L);
-
-        assertThrows(
+        BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> service.book(1L, 1L)
         );
+
+        assertEquals("You can hold at most 5 bookings", exception.getMessage());
 
         verify(bookingRepository, never())
                 .save(any(Booking.class));
@@ -397,9 +404,6 @@ class BookingServiceTest {
                 .countByGymClass_IdAndStatusIn(eq(1L), anySet()))
                 .thenReturn(4L);
 
-        when(bookingRules.hasSpace(4L, 10))
-                .thenReturn(true);
-
         when(bookingRepository.save(any(Booking.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -425,6 +429,9 @@ class BookingServiceTest {
         when(gymClass.getStatus())
                 .thenReturn(ClassStatus.SCHEDULED);
 
+        when(gymClass.getStartTime())
+                .thenReturn(LocalDateTime.now(clock).plusMinutes(1));
+
         when(gymClass.getCapacity()).thenReturn(10);
 
         when(memberRepository.findById(1L))
@@ -444,9 +451,6 @@ class BookingServiceTest {
         when(bookingRepository
                 .countByGymClass_IdAndStatusIn(eq(1L), anySet()))
                 .thenReturn(4L);
-
-        when(bookingRules.hasSpace(4L, 10))
-                .thenReturn(true);
 
         BusinessException exception = assertThrows(
                 BusinessException.class,
@@ -476,6 +480,8 @@ class BookingServiceTest {
         when(gymClass.getName()).thenReturn("Yoga");
 
         when(firstBooking.getMember()).thenReturn(member);
+        when(member.getId()).thenReturn(1L);
+        when(membershipService.isActive(1L)).thenReturn(true);
 
         when(bookingRepository
                 .findByGymClass_IdAndStatusOrderByCreatedAtAsc(
@@ -488,6 +494,9 @@ class BookingServiceTest {
         verify(firstBooking).setStatus(BookingStatus.CONFIRMED);
 
         verify(bookingRepository).save(firstBooking);
+
+        verify(notificationService).notify(member,
+                "A spot opened in Yoga. Your booking is confirmed.");
 
         verify(secondBooking, never())
                 .setStatus(BookingStatus.CONFIRMED);
@@ -555,5 +564,115 @@ class BookingServiceTest {
                 .save(any(Booking.class));
 
         verifyNoInteractions(notificationService);
+    }
+
+    // Requirement #15: Waitlist closes when the class starts
+    @ParameterizedTest(name = "{0} minutes after class start")
+    @ValueSource(longs = {0, 1, 120})
+    void waitlistRejectedWhenClassHasStarted(long minutesAfterStart) {
+        GymClass gymClass = yoga(LocalDateTime.now(clock).minusMinutes(minutesAfterStart));
+
+        when(gymClassRepository.findById(5L))
+                .thenReturn(java.util.Optional.of(gymClass));
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> service.joinWaitlist(1L, 5L)
+        );
+
+        assertEquals("Class has already started", exception.getMessage());
+
+        verify(bookingRepository, never())
+                .save(any(Booking.class));
+    }
+
+    // Requirements #14 and #15: Members who can no longer book are not promoted
+
+    @Test
+    void promotionSkipsMemberWithFiveBookings() {
+        Booking first = waitlisted(1L);
+        Booking second = waitlisted(2L);
+        when(membershipService.isActive(1L)).thenReturn(true);
+        when(membershipService.isActive(2L)).thenReturn(true);
+        givenActiveBookings(1L, 5L);
+        givenActiveBookings(2L, 4L);
+
+        promote(first, second);
+
+        assertOnlySecondPromoted(first, second);
+    }
+
+    @Test
+    void promotionSkipsBlockedMember() {
+        Booking first = waitlisted(1L);
+        Booking second = waitlisted(2L);
+        LocalDate today = LocalDate.now(clock);
+        first.getMember().setBlockedUntil(today.plusDays(3));
+        when(noShowPolicy.isBlocked(today.plusDays(3), today)).thenReturn(true);
+        when(noShowPolicy.isBlocked(null, today)).thenReturn(false);
+        when(membershipService.isActive(2L)).thenReturn(true);
+
+        promote(first, second);
+
+        assertOnlySecondPromoted(first, second);
+    }
+
+    @Test
+    void promotionSkipsMemberWithoutActiveMembership() {
+        Booking first = waitlisted(1L);
+        Booking second = waitlisted(2L);
+        when(membershipService.isActive(1L)).thenReturn(false);
+        when(membershipService.isActive(2L)).thenReturn(true);
+
+        promote(first, second);
+
+        assertOnlySecondPromoted(first, second);
+    }
+
+    @Test
+    void nobodyIsPromotedWhenNoWaitingMemberCanBook() {
+        Booking only = waitlisted(1L);
+        when(membershipService.isActive(1L)).thenReturn(false);
+
+        promote(only);
+
+        assertEquals(BookingStatus.WAITLISTED, only.getStatus());
+        verify(bookingRepository, never()).save(any(Booking.class));
+        verifyNoInteractions(notificationService);
+    }
+
+    private GymClass yoga(LocalDateTime start) {
+        GymClass gymClass = new GymClass("Yoga", new Trainer("Hana"), start, 60, 10);
+        gymClass.setId(5L);
+        return gymClass;
+    }
+
+    private Booking waitlisted(long memberId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        Member member = new Member("Test Member", 30, "member" + memberId + "@gym.com", "hash",
+                Role.MEMBER, now.toLocalDate());
+        member.setId(memberId);
+        return new Booking(member, yoga(now.plusDays(1)), BookingStatus.WAITLISTED, now);
+    }
+
+    private void givenActiveBookings(long memberId, long count) {
+        when(bookingRepository.countByMember_IdAndStatusAndGymClass_StartTimeAfter(
+                memberId, BookingStatus.CONFIRMED, LocalDateTime.now(clock)))
+                .thenReturn(count);
+    }
+
+    private void promote(Booking... waitlist) {
+        when(bookingRepository.findByGymClass_IdAndStatusOrderByCreatedAtAsc(5L, BookingStatus.WAITLISTED))
+                .thenReturn(List.of(waitlist));
+        service.promoteFromWaitlist(waitlist[0].getGymClass());
+    }
+
+    private void assertOnlySecondPromoted(Booking first, Booking second) {
+        assertEquals(BookingStatus.WAITLISTED, first.getStatus());
+        assertEquals(BookingStatus.CONFIRMED, second.getStatus());
+        verify(bookingRepository).save(second);
+        verify(bookingRepository, never()).save(first);
+        verify(notificationService).notify(second.getMember(),
+                "A spot opened in Yoga. Your booking is confirmed.");
     }
 }

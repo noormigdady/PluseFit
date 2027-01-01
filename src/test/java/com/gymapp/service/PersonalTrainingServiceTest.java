@@ -37,8 +37,7 @@ class PersonalTrainingServiceTest {
     @Mock
     private MembershipService membershipService;
 
-    @Mock
-    private PricingRules pricingRules;
+    private final PricingRules pricingRules = new PricingRules();
 
     private PersonalTrainingService service;
 
@@ -63,9 +62,6 @@ class PersonalTrainingServiceTest {
     // Test 1: Quote package price
     @Test
     void quoteReturnsCorrectPrice() {
-        when(pricingRules.ptPackagePrice(10))
-                .thenReturn(new BigDecimal("135.00"));
-
         BigDecimal result = service.quote(10);
 
         assertEquals(new BigDecimal("135.00"), result);
@@ -79,9 +75,6 @@ class PersonalTrainingServiceTest {
         when(membershipService.isActive(memberId))
                 .thenReturn(true);
 
-        when(pricingRules.ptPackagePrice(10))
-                .thenReturn(new BigDecimal("135.00"));
-
         when(memberRepository.findById(memberId))
                 .thenReturn(Optional.of(member));
 
@@ -90,9 +83,11 @@ class PersonalTrainingServiceTest {
 
         PtPackage result = service.buy(memberId, 10);
 
-        assertNotNull(result);
+        assertEquals(member, result.getMember());
+        assertEquals(10, result.getSessions());
+        assertEquals(new BigDecimal("135.00"), result.getTotalPrice());
 
-        verify(ptPackageRepository).save(any(PtPackage.class));
+        verify(ptPackageRepository).save(result);
     }
 
     // Test 3: Reject inactive membership
@@ -130,9 +125,6 @@ class PersonalTrainingServiceTest {
     void buyRejectsUnknownMember() {
         when(membershipService.isActive(memberId))
                 .thenReturn(true);
-
-        when(pricingRules.ptPackagePrice(10))
-                .thenReturn(new BigDecimal("135.00"));
 
         when(memberRepository.findById(memberId))
                 .thenReturn(Optional.empty());

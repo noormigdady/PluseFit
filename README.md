@@ -1,6 +1,6 @@
 # PulseFit Gym: Membership and Class Booking System
 
-SE430 Software Testing project. A Spring Boot web application with a database and a web UI implementing 20 BDD requirements. The test code is left for the team to write; JUnit 5, Mockito and JaCoCo are already set up.
+SE430 Software Testing project. A Spring Boot web application with a database and a web UI implementing 20 BDD requirements. It is tested with JUnit 5 and Mockito, and coverage is measured with JaCoCo.
 
 ## Tech stack
 
@@ -88,7 +88,7 @@ src/main/java/com/gymapp
 ├── config/       Beans, login interceptor, demo data seeder
 └── exception/    BusinessException (message shown to the user)
 src/main/resources/templates   Thymeleaf pages
-src/test/java/com/gymapp        Your tests go here (empty)
+src/test/java/com/gymapp        Unit tests: rules/ and service/
 src/test/resources               Test database settings (in-memory H2)
 ```
 

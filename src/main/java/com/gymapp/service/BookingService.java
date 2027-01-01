@@ -91,7 +91,11 @@ public class BookingService {
 
     /** Adds the member to the class waitlist and returns their position. */
     public int joinWaitlist(Long memberId, Long classId) {
+        LocalDateTime now = LocalDateTime.now(clock);
         GymClass gymClass = findOpenClass(classId);
+        if (!gymClass.getStartTime().isAfter(now)) {
+            throw new BusinessException("Class has already started");
+        }
         Member member = checkMemberCanBook(memberId, classId);
         long booked = bookingRepository.countByGymClass_IdAndStatusIn(classId, TAKES_SPOT);
         if (bookingRules.hasSpace(booked, gymClass.getCapacity())) {
@@ -99,7 +103,7 @@ public class BookingService {
         }
         int position = bookingRules.waitlistPosition(
                 bookingRepository.countByGymClass_IdAndStatus(classId, BookingStatus.WAITLISTED));
-        bookingRepository.save(new Booking(member, gymClass, BookingStatus.WAITLISTED, LocalDateTime.now(clock)));
+        bookingRepository.save(new Booking(member, gymClass, BookingStatus.WAITLISTED, now));
         return position;
     }
 
@@ -138,18 +142,31 @@ public class BookingService {
         return fee;
     }
 
-    /** Gives a freed spot to the first member on the waitlist, if any. */
+    /**
+     * Gives a freed spot to the first member on the waitlist who can still book.
+     * Members who cannot (blocked, no active membership, 5 bookings) are skipped and keep their place.
+     */
     void promoteFromWaitlist(GymClass gymClass) {
         List<Booking> waitlist = bookingRepository.findByGymClass_IdAndStatusOrderByCreatedAtAsc(
                 gymClass.getId(), BookingStatus.WAITLISTED);
-        if (waitlist.isEmpty()) {
-            return;
+        for (Booking next : waitlist) {
+            if (canBePromoted(next.getMember())) {
+                next.setStatus(BookingStatus.CONFIRMED);
+                bookingRepository.save(next);
+                notificationService.notify(next.getMember(),
+                        "A spot opened in " + gymClass.getName() + ". Your booking is confirmed.");
+                return;
+            }
         }
-        Booking next = waitlist.get(0);
-        next.setStatus(BookingStatus.CONFIRMED);
-        bookingRepository.save(next);
-        notificationService.notify(next.getMember(),
-                "A spot opened in " + gymClass.getName() + ". Your booking is confirmed.");
+    }
+
+    private boolean canBePromoted(Member member) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return !noShowPolicy.isBlocked(member.getBlockedUntil(), now.toLocalDate())
+                && membershipService.isActive(member.getId())
+                && bookingRules.isUnderMemberLimit(
+                        bookingRepository.countByMember_IdAndStatusAndGymClass_StartTimeAfter(
+                                member.getId(), BookingStatus.CONFIRMED, now));
     }
 
     // ---------- Requirement #17 ----------

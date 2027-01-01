@@ -34,6 +34,18 @@ class PaymentValidatorTest {
     }
 
     @Test
+    void rejectFifteenDigitCardNumber() {
+        BusinessException ex = assertThrows(
+                BusinessException.class,
+                () -> validator.validate(
+                        "123456781234567", YearMonth.of(2027, 5),
+                        price, price, currentMonth
+                )
+        );
+        assertEquals("Card number must be 16 digits", ex.getMessage());
+    }
+
+    @Test
     void rejectLongCardNumber() {
         assertThrows(BusinessException.class, () ->
                 validator.validate(

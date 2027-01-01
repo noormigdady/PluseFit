@@ -375,7 +375,7 @@ void loginShouldRejectWrongPassword() {
 void loginShouldNotLockAccountBeforeFifthFailedAttempt() {
 
     MemberRepository repository = mock(MemberRepository.class);
-    LoginPolicy loginPolicy = mock(LoginPolicy.class);
+    LoginPolicy loginPolicy = new LoginPolicy();
     PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
 
     Member member = new Member(
@@ -391,10 +391,6 @@ void loginShouldNotLockAccountBeforeFifthFailedAttempt() {
     when(passwordEncoder.matches("Wrong123", "hashed-password"))
             .thenReturn(false);
 
-    when(loginPolicy.shouldLock(4)).thenReturn(false);
-    when(loginPolicy.failureMessage(4))
-            .thenReturn("Invalid credentials, 1 attempt left");
-
     MemberService service = new MemberService(
             repository,
             new RegistrationValidator(),
@@ -404,9 +400,10 @@ void loginShouldNotLockAccountBeforeFifthFailedAttempt() {
             Clock.systemUTC()
     );
 
-    assertThrows(BusinessException.class,
+    BusinessException exception = assertThrows(BusinessException.class,
             () -> service.login("ahmad@test.com", "Wrong123"));
 
+    assertEquals("Invalid credentials, 1 attempt left", exception.getMessage());
     assertEquals(4, member.getFailedAttempts());
     assertFalse(member.isLocked());
     verify(repository).save(member);
@@ -416,7 +413,7 @@ void loginShouldNotLockAccountBeforeFifthFailedAttempt() {
 void loginShouldLockAccountAfterFifthFailedAttempt() {
 
     MemberRepository repository = mock(MemberRepository.class);
-    LoginPolicy loginPolicy = mock(LoginPolicy.class);
+    LoginPolicy loginPolicy = new LoginPolicy();
     PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
 
     Member member = new Member(
@@ -432,8 +429,6 @@ void loginShouldLockAccountAfterFifthFailedAttempt() {
     when(passwordEncoder.matches("Wrong123", "hashed-password"))
             .thenReturn(false);
 
-    when(loginPolicy.shouldLock(5)).thenReturn(true);
-
     MemberService service = new MemberService(
             repository,
             new RegistrationValidator(),
@@ -443,9 +438,10 @@ void loginShouldLockAccountAfterFifthFailedAttempt() {
             Clock.systemUTC()
     );
 
-    assertThrows(BusinessException.class,
+    BusinessException exception = assertThrows(BusinessException.class,
             () -> service.login("ahmad@test.com", "Wrong123"));
 
+    assertEquals("Account locked. Contact the front desk", exception.getMessage());
     assertEquals(5, member.getFailedAttempts());
     assertTrue(member.isLocked());
     verify(repository).save(member);
@@ -511,4 +507,32 @@ void loginShouldRejectNullPassword() {
     verify(repository).save(member);
 }
 
+@Test
+void unlockShouldResetFailedAttempts() {
+    MemberRepository repository = mock(MemberRepository.class);
+
+    Member member = new Member(
+            "Ahmad Ali", 25, "ahmad@test.com",
+            "hashed-password", Role.MEMBER, LocalDate.now()
+    );
+    member.setLocked(true);
+    member.setFailedAttempts(5);
+
+    when(repository.findById(1L)).thenReturn(Optional.of(member));
+
+    MemberService service = new MemberService(
+            repository,
+            new RegistrationValidator(),
+            new PasswordValidator(),
+            new LoginPolicy(),
+            mock(PasswordEncoder.class),
+            Clock.systemUTC()
+    );
+
+    service.unlock(1L);
+
+    assertFalse(member.isLocked());
+    assertEquals(0, member.getFailedAttempts());
+    verify(repository).save(member);
+}
 }

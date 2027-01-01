@@ -22,9 +22,14 @@ public class BookingRules {
     }
 
     public void checkMemberLimit(long activeBookings) {
-        if (activeBookings >= MAX_ACTIVE_BOOKINGS) {
+        if (!isUnderMemberLimit(activeBookings)) {
             throw new BusinessException("You can hold at most 5 bookings");
         }
+    }
+
+    /** True when the member can hold one more booking. */
+    public boolean isUnderMemberLimit(long activeBookings) {
+        return activeBookings < MAX_ACTIVE_BOOKINGS;
     }
 
     public boolean hasSpace(long bookedCount, int capacity) {

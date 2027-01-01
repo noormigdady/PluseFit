@@ -22,6 +22,22 @@ class PricingRulesTest {
     }
 
     @Test
+    void fiveSessionsCostSeventyFive() {
+        assertEquals(
+            new BigDecimal("75.00"),
+            rules.ptPackagePrice(5)
+        );
+    }
+
+    @Test
+    void twelveSessionsReceiveTenPercentDiscount() {
+        assertEquals(
+            new BigDecimal("162.00"),
+            rules.ptPackagePrice(12)
+        );
+    }
+
+    @Test
     void nineSessionsHaveNoDiscount() {
         assertEquals(
             new BigDecimal("135.00"),

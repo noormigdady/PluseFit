@@ -1,11 +1,15 @@
 package com.gymapp.service;
 
+import com.gymapp.domain.Booking;
+import com.gymapp.domain.BookingStatus;
 import com.gymapp.domain.ClassStatus;
 import com.gymapp.domain.GymClass;
 import com.gymapp.domain.Trainer;
 import com.gymapp.exception.BusinessException;
+import com.gymapp.repository.BookingRepository;
 import com.gymapp.repository.GymClassRepository;
 import com.gymapp.repository.TrainerRepository;
+import com.gymapp.rules.CancellationPolicy;
 import com.gymapp.rules.ClassRules;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +30,15 @@ public class ClassService {
 
     private final GymClassRepository gymClassRepository;
     private final TrainerRepository trainerRepository;
+    private final BookingRepository bookingRepository;
     private final ClassRules classRules;
     private final Clock clock;
 
     public ClassService(GymClassRepository gymClassRepository, TrainerRepository trainerRepository,
-                        ClassRules classRules, Clock clock) {
+                        BookingRepository bookingRepository, ClassRules classRules, Clock clock) {
         this.gymClassRepository = gymClassRepository;
         this.trainerRepository = trainerRepository;
+        this.bookingRepository = bookingRepository;
         this.classRules = classRules;
         this.clock = clock;
     }
@@ -53,10 +59,21 @@ public class ClassService {
         return gymClassRepository.save(new GymClass(name.trim(), trainer, start, durationMinutes, capacity));
     }
 
+    /** Cancels the class and, free of charge, every confirmed or waitlisted booking in it. */
     public void cancelClass(Long classId) {
         GymClass gymClass = findClass(classId);
         gymClass.setStatus(ClassStatus.CANCELLED);
         gymClassRepository.save(gymClass);
+        cancelBookings(classId, BookingStatus.CONFIRMED);
+        cancelBookings(classId, BookingStatus.WAITLISTED);
+    }
+
+    private void cancelBookings(Long classId, BookingStatus status) {
+        for (Booking booking : bookingRepository.findByGymClass_IdAndStatusOrderByCreatedAtAsc(classId, status)) {
+            booking.setStatus(BookingStatus.CANCELLED);
+            booking.setFee(CancellationPolicy.FREE);
+            bookingRepository.save(booking);
+        }
     }
 
     public Trainer addTrainer(String name) {

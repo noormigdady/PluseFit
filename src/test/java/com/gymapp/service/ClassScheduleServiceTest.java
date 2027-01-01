@@ -4,6 +4,7 @@ import com.gymapp.domain.ClassStatus;
 import com.gymapp.domain.GymClass;
 import com.gymapp.domain.Trainer;
 import com.gymapp.exception.BusinessException;
+import com.gymapp.repository.BookingRepository;
 import com.gymapp.repository.GymClassRepository;
 import com.gymapp.repository.TrainerRepository;
 import com.gymapp.rules.ClassRules;
@@ -55,13 +56,16 @@ class ClassScheduleServiceTest {
     private GymClassRepository gymClassRepository;
     @Mock
     private TrainerRepository trainerRepository;
+    @Mock
+    private BookingRepository bookingRepository;
 
     private ClassService service;
     private Trainer hana;
 
     @BeforeEach
     void setUp() {
-        service = new ClassService(gymClassRepository, trainerRepository, new ClassRules(), FIXED_CLOCK);
+        service = new ClassService(gymClassRepository, trainerRepository, bookingRepository,
+                new ClassRules(), FIXED_CLOCK);
         hana = new Trainer("Hana");
         hana.setId(1L);
         when(trainerRepository.findById(1L)).thenReturn(Optional.of(hana));

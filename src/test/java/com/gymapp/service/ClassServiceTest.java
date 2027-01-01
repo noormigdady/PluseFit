@@ -1,9 +1,12 @@
 package com.gymapp.service;
 
+import com.gymapp.domain.Booking;
+import com.gymapp.domain.BookingStatus;
 import com.gymapp.domain.ClassStatus;
 import com.gymapp.domain.GymClass;
 import com.gymapp.domain.Trainer;
 import com.gymapp.exception.BusinessException;
+import com.gymapp.repository.BookingRepository;
 import com.gymapp.repository.GymClassRepository;
 import com.gymapp.repository.TrainerRepository;
 import com.gymapp.rules.ClassRules;
@@ -15,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -35,6 +39,9 @@ class ClassServiceTest {
     private TrainerRepository trainerRepository;
 
     @Mock
+    private BookingRepository bookingRepository;
+
+    @Mock
     private ClassRules classRules;
 
     private ClassService service;
@@ -52,6 +59,7 @@ class ClassServiceTest {
         service = new ClassService(
                 gymClassRepository,
                 trainerRepository,
+                bookingRepository,
                 classRules,
                 clock
         );
@@ -127,6 +135,30 @@ class ClassServiceTest {
         verify(gymClass).setStatus(ClassStatus.CANCELLED);
 
         verify(gymClassRepository).save(gymClass);
+    }
+
+    @Test
+    void cancelClassCancelsItsBookingsForFree() {
+
+        LocalDateTime start = LocalDateTime.of(2026, 1, 2, 10, 0);
+        GymClass gymClass = new GymClass("Yoga", mock(Trainer.class), start, 60, 1);
+        Booking confirmed = new Booking(null, gymClass, BookingStatus.CONFIRMED, start.minusDays(2));
+        Booking waitlisted = new Booking(null, gymClass, BookingStatus.WAITLISTED, start.minusDays(1));
+
+        when(gymClassRepository.findById(classId))
+                .thenReturn(Optional.of(gymClass));
+        when(bookingRepository.findByGymClass_IdAndStatusOrderByCreatedAtAsc(classId, BookingStatus.CONFIRMED))
+                .thenReturn(List.of(confirmed));
+        when(bookingRepository.findByGymClass_IdAndStatusOrderByCreatedAtAsc(classId, BookingStatus.WAITLISTED))
+                .thenReturn(List.of(waitlisted));
+
+        service.cancelClass(classId);
+
+        assertEquals(BookingStatus.CANCELLED, confirmed.getStatus());
+        assertEquals(new BigDecimal("0.00"), confirmed.getFee());
+        assertEquals(BookingStatus.CANCELLED, waitlisted.getStatus());
+        verify(bookingRepository).save(confirmed);
+        verify(bookingRepository).save(waitlisted);
     }
 
     @Test
