@@ -132,14 +132,3 @@ src/test/resources               Test database settings (in-memory H2)
 11. **Check-in** (#18): As Omar, check in to "Demo Stretch" (starts 15 minutes after the app starts).
 12. **Personal training** (#19): Get a price for 9 and 10 sessions (both 135 JOD), then buy.
 13. **Report** (#20): Admin → Attendance report for the last 7 days; try a 32-day range.
-
-## Push to GitHub
-
-```bash
-git init
-git add .
-git commit -m "Gym booking system"
-git branch -M main
-git remote add origin https://github.com/<your-team>/gym-booking-system.git
-git push -u origin main
-```
