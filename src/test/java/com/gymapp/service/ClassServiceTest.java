@@ -1,4 +1,3 @@
-
 package com.gymapp.service;
 
 import com.gymapp.domain.ClassStatus;
@@ -58,7 +57,6 @@ class ClassServiceTest {
         );
     }
 
-    // Test 1: Create class successfully
     @Test
     void createClassSuccessfully() {
 
@@ -81,16 +79,20 @@ class ClassServiceTest {
                 "Yoga",
                 trainerId,
                 LocalDateTime.of(2026, 1, 2, 10, 0),
-                60,
-                15
+                15,
+                60
         );
 
         assertNotNull(result);
+        assertEquals("Yoga", result.getName());
+        assertEquals(15, result.getCapacity());
+        assertEquals(ClassStatus.SCHEDULED, result.getStatus());
+
+        verify(classRules).validateDetails("Yoga", 15, 60);
 
         verify(gymClassRepository).save(any(GymClass.class));
     }
 
-    // Test 2: Reject unknown trainer
     @Test
     void createClassRejectsUnknownTrainer() {
 
@@ -103,8 +105,8 @@ class ClassServiceTest {
                         "Yoga",
                         trainerId,
                         LocalDateTime.of(2026, 1, 2, 10, 0),
-                        60,
-                        15
+                        15,
+                        60
                 )
         );
 
@@ -112,7 +114,6 @@ class ClassServiceTest {
                 .save(any(GymClass.class));
     }
 
-    // Test 3: Cancel class successfully
     @Test
     void cancelClassSuccessfully() {
 
@@ -128,7 +129,6 @@ class ClassServiceTest {
         verify(gymClassRepository).save(gymClass);
     }
 
-    // Test 4: Add trainer successfully
     @Test
     void addTrainerSuccessfully() {
 
@@ -142,7 +142,6 @@ class ClassServiceTest {
         verify(trainerRepository).save(any(Trainer.class));
     }
 
-    // Test 5: Reject empty trainer name
     @Test
     void addTrainerRejectsBlankName() {
 
@@ -155,7 +154,6 @@ class ClassServiceTest {
                 .save(any(Trainer.class));
     }
 
-    // Test 6: Retrieve upcoming classes
     @Test
     void upcomingClassesReturnsList() {
 
@@ -177,7 +175,6 @@ class ClassServiceTest {
         assertEquals(2, result.size());
     }
 
-    // Test 7: Retrieve all classes
     @Test
     void allClassesReturnsList() {
 
@@ -194,7 +191,6 @@ class ClassServiceTest {
         assertEquals(2, result.size());
     }
 
-    // Test 8: Reject unknown class ID
     @Test
     void findClassRejectsUnknownId() {
 
